@@ -180,6 +180,7 @@ export default function Scorecard() {
         <li>All signers are young deaf students from one school in Chennai, filmed indoors on one camera. Other regions sign some words differently.</li>
         <li>No phone-camera recordings and no left-handed signers were in the test (mirrored signing is handled, but not measured).</li>
         <li>262 single words only. It cannot read sentences, fingerspelling or facial grammar.</li>
+        <li>Not yet reviewed or endorsed by any deaf-led organisation or ISL teacher.</li>
         <li>A practice aid, not an interpreter or a teacher. Learn with deaf people where you can.</li>
       </ul>
       <p className="mt-6 text-sm text-faint">

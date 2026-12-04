@@ -79,7 +79,8 @@ Google's model file, redistributed under Apache 2.0.
 ## Limits
 
 All signers come from one school in Chennai, filmed indoors on one camera; regional variants exist. 262 isolated words,
-no sentences, fingerspelling or facial grammar. No left-handed signers or phone recordings in the test.
+no sentences, fingerspelling or facial grammar. No left-handed signers or phone recordings in the test. Not yet reviewed or endorsed by any deaf-led organisation
+or ISL teacher.
 
 ## Licence
 
