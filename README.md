@@ -8,6 +8,9 @@ unfamiliar sign have no way to look it up. Sign it back is a reverse dictionary 
 that draws a deaf signer's version on your own body and says what to fix. It runs entirely in the browser: the camera
 feed never leaves the device. It is a practice aid, not an interpreter or a teacher.
 
+Live: https://isl-coach.vercel.app (no sign-up; watch a recorded sample if you have no camera). Accuracy:
+https://isl-coach.vercel.app/scorecard.
+
 ## How accurate it is
 
 Scorecard: `/scorecard` on the site, `reports/scorecard.json`. Top-1 and top-5 over all 262 words. INCLUDE publishes no
