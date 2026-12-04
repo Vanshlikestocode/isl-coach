@@ -17,6 +17,7 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 errors: list[str] = []
+# Timeouts are generous: headless Chrome runs MediaPipe on the CPU, and this machine is shared.
 
 
 def ok(name: str, t0: float) -> None:
@@ -59,11 +60,11 @@ def main() -> None:
         t = time.time()
         page.get_by_role("button", name="Start camera").click()
         sign = page.get_by_role("button", name="Sign a word")
-        expect(sign).to_be_enabled(timeout=60_000)  # tracker loaded, camera live
+        expect(sign).to_be_enabled(timeout=90_000)  # tracker loaded, camera live
         page.wait_for_timeout(500)  # a person takes longer than one render to reach for Space
         page.keyboard.press("Space")  # keyboard path
         guesses = page.locator("#guesses-h + ol > li")
-        expect(guesses).to_have_count(5, timeout=40_000)
+        expect(guesses).to_have_count(5, timeout=90_000)
         top = [guesses.nth(i).locator("span").first.inner_text().lower() for i in range(5)]
         print(f"      camera sign '{a.word}': guesses {top}")
         ok("look up: webcam sign -> five guesses", t)
@@ -76,7 +77,7 @@ def main() -> None:
         t = time.time()
         page.goto(a.web, wait_until="load")
         page.get_by_role("button", name="Watch a sample: Hello").click()  # the no-camera path
-        expect(guesses).to_have_count(5, timeout=40_000)
+        expect(guesses).to_have_count(5, timeout=90_000)
         print(f"      sample 'hello': guesses {[guesses.nth(i).locator('span').first.inner_text().lower() for i in range(5)]}")
         expect(page.get_by_text("frames a second")).not_to_contain_text("NaN")
         ok("look up: recorded sample -> five guesses", t)
@@ -86,9 +87,9 @@ def main() -> None:
         expect(page.get_by_role("heading", level=1)).to_contain_text("Practise")
         page.get_by_role("button", name="Start camera").click()
         try_it = page.get_by_role("button", name="Try it")
-        expect(try_it).to_be_enabled(timeout=60_000)
+        expect(try_it).to_be_enabled(timeout=90_000)
         try_it.click()
-        expect(page.get_by_role("heading", name="How your sign compares")).to_be_visible(timeout=40_000)
+        expect(page.get_by_role("heading", name="How your sign compares")).to_be_visible(timeout=90_000)
         expect(page.get_by_role("meter")).to_have_count(4)
         ratings = [m.get_attribute("aria-label") for m in page.get_by_role("meter").all()]
         print(f"      practise '{a.word}': {ratings}")

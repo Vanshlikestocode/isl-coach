@@ -30,7 +30,7 @@ export function LookUp() {
   const [showing, setShowing] = useState<{ word: string; ref: Reference; t0: number } | null>(null);
   const [demo, setDemo] = useState<Reference | null>(null);
   const rec = useRef<Recorder | null>(null);
-  const sampleBuf = useRef<{ frames: Raw[]; aspect: number; lastT: number; startT: number }>({ frames: [], aspect: 16 / 9, lastT: -1, startT: -1 });
+  const sampleBuf = useRef<{ frames: Raw[]; aspect: number; lastT: number; whole: boolean }>({ frames: [], aspect: 16 / 9, lastT: -1, whole: false });
   const lastRaw = useRef<{ raw: Raw; aspect: number } | null>(null);
   const fpsRef = useRef({ n: 0, t: 0 });
   const reduce = useReducedMotion();
@@ -83,10 +83,10 @@ export function LookUp() {
         if (f.t < b.lastT) {
           // Only a whole pass counts: the first one usually starts mid-clip, while the tracker was loading.
           // 6 = the recorder's minimum, so slow devices still get guesses.
-          if (b.startT < 500 && b.frames.length >= 6) void classify(b.frames, f.aspect);
+          if (b.whole && b.frames.length >= 6) void classify(b.frames, f.aspect);
           b.frames = [];
+          b.whole = true;
         }
-        if (!b.frames.length) b.startT = f.t;
         b.lastT = f.t;
         b.aspect = f.aspect;
         b.frames.push(f.raw);
@@ -204,7 +204,7 @@ export function LookUp() {
                 className="btn btn-quiet"
                 onClick={() => {
                   setSource({ kind: "sample", src: s.src, label: s.label });
-                  sampleBuf.current = { frames: [], aspect: 16 / 9, lastT: -1, startT: -1 };
+                  sampleBuf.current = { frames: [], aspect: 16 / 9, lastT: -1, whole: false };
                   setGuesses(null);
                   setShowing(null);
                   setCaption(`Playing a recorded signer (${s.label}), kept out of the model's training. Guesses appear after each pass.`);
