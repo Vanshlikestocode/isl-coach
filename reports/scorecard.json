@@ -1,0 +1,323 @@
+{
+ "words": 262,
+ "clips": 4284,
+ "epochs": 60,
+ "signer_groups": 6,
+ "official": {
+  "n": 816,
+  "top1": 0.9595588235294118,
+  "top5": 0.9950980392156863
+ },
+ "sessions": {
+  "n": 922,
+  "top1": 0.47288503253796094,
+  "top5": 0.6236442516268981
+ },
+ "signers": {
+  "n": 4284,
+  "top1": 0.5275443510737629,
+  "top5": 0.7980859010270775
+ },
+ "by_group": [
+  {
+   "group": 0,
+   "fold": 0,
+   "n": 842,
+   "top1": 0.5926365795724465,
+   "top5": 0.8539192399049881
+  },
+  {
+   "group": 1,
+   "fold": 0,
+   "n": 934,
+   "top1": 0.5192719486081371,
+   "top5": 0.7762312633832976
+  },
+  {
+   "group": 2,
+   "fold": 2,
+   "n": 1249,
+   "top1": 0.4643714971977582,
+   "top5": 0.7357886309047238
+  },
+  {
+   "group": 3,
+   "fold": 2,
+   "n": 342,
+   "top1": 0.5321637426900585,
+   "top5": 0.8508771929824561
+  },
+  {
+   "group": 4,
+   "fold": 1,
+   "n": 708,
+   "top1": 0.6257062146892656,
+   "top5": 0.8757062146892656
+  },
+  {
+   "group": 5,
+   "fold": 1,
+   "n": 209,
+   "top1": 0.3397129186602871,
+   "top5": 0.69377990430622
+  }
+ ],
+ "calibration": {
+  "ece": 0.1114341181804653,
+  "bins": [
+   {
+    "conf": 0.0780075266957283,
+    "acc": 0.2037037037037037,
+    "n": 216
+   },
+   {
+    "conf": 0.1520855724811554,
+    "acc": 0.27784730913642053,
+    "n": 799
+   },
+   {
+    "conf": 0.24904687702655792,
+    "acc": 0.38472032742155526,
+    "n": 733
+   },
+   {
+    "conf": 0.3458620607852936,
+    "acc": 0.5122377622377622,
+    "n": 572
+   },
+   {
+    "conf": 0.44993212819099426,
+    "acc": 0.5826446280991735,
+    "n": 484
+   },
+   {
+    "conf": 0.5476610064506531,
+    "acc": 0.6178660049627791,
+    "n": 403
+   },
+   {
+    "conf": 0.6492524147033691,
+    "acc": 0.7636887608069164,
+    "n": 347
+   },
+   {
+    "conf": 0.747751772403717,
+    "acc": 0.8087248322147651,
+    "n": 298
+   },
+   {
+    "conf": 0.8504705429077148,
+    "acc": 0.8453237410071942,
+    "n": 278
+   },
+   {
+    "conf": 0.9331262707710266,
+    "acc": 0.9545454545454546,
+    "n": 154
+   }
+  ]
+ },
+ "confusions": [
+  {
+   "sign": "good",
+   "read_as": "blue",
+   "times": 10,
+   "of": 21
+  },
+  {
+   "sign": "pencil",
+   "read_as": "fast",
+   "times": 10,
+   "of": 14
+  },
+  {
+   "sign": "afternoon",
+   "read_as": "warm",
+   "times": 9,
+   "of": 14
+  },
+  {
+   "sign": "brother",
+   "read_as": "sister",
+   "times": 9,
+   "of": 21
+  },
+  {
+   "sign": "store or shop",
+   "read_as": "light",
+   "times": 9,
+   "of": 22
+  },
+  {
+   "sign": "technology",
+   "read_as": "hot",
+   "times": 9,
+   "of": 14
+  },
+  {
+   "sign": "male",
+   "read_as": "man",
+   "times": 8,
+   "of": 8
+  },
+  {
+   "sign": "young",
+   "read_as": "pocket",
+   "times": 8,
+   "of": 21
+  },
+  {
+   "sign": "blue",
+   "read_as": "good",
+   "times": 8,
+   "of": 20
+  },
+  {
+   "sign": "gift",
+   "read_as": "baby",
+   "times": 8,
+   "of": 14
+  },
+  {
+   "sign": "office",
+   "read_as": "blue",
+   "times": 8,
+   "of": 20
+  },
+  {
+   "sign": "university",
+   "read_as": "waiter",
+   "times": 8,
+   "of": 21
+  },
+  {
+   "sign": "market",
+   "read_as": "light",
+   "times": 8,
+   "of": 21
+  },
+  {
+   "sign": "rich",
+   "read_as": "court",
+   "times": 7,
+   "of": 8
+  },
+  {
+   "sign": "flat",
+   "read_as": "bank",
+   "times": 7,
+   "of": 8
+  }
+ ],
+ "hardest": [
+  {
+   "word": "beautiful",
+   "acc": 0.0
+  },
+  {
+   "word": "cell phone",
+   "acc": 0.0
+  },
+  {
+   "word": "cheap",
+   "acc": 0.0
+  },
+  {
+   "word": "door",
+   "acc": 0.0
+  },
+  {
+   "word": "expensive",
+   "acc": 0.0
+  },
+  {
+   "word": "fall",
+   "acc": 0.0
+  },
+  {
+   "word": "female",
+   "acc": 0.0
+  },
+  {
+   "word": "flat",
+   "acc": 0.0
+  },
+  {
+   "word": "gift",
+   "acc": 0.0
+  },
+  {
+   "word": "gun",
+   "acc": 0.0
+  },
+  {
+   "word": "hard",
+   "acc": 0.0
+  },
+  {
+   "word": "heavy",
+   "acc": 0.0
+  },
+  {
+   "word": "loose",
+   "acc": 0.0
+  },
+  {
+   "word": "low",
+   "acc": 0.0
+  },
+  {
+   "word": "male",
+   "acc": 0.0
+  }
+ ],
+ "easiest_count": 15,
+ "people": {
+  "n": 190,
+  "top1": 0.8105263157894737,
+  "top5": 0.968421052631579,
+  "persons": 6,
+  "words": 9
+ },
+ "signers_on_greetings": {
+  "n": 190,
+  "top1": 0.8,
+  "top5": 0.9736842105263158
+ },
+ "group_leak_greetings": 0.5263157894736842,
+ "final_excluded_clips": 61,
+ "parts": [
+  {
+   "part": "handshape",
+   "auc": 0.663022120897099,
+   "same_median": 15.887102843988783,
+   "diff_median": 18.89502783663874,
+   "matches_below": 15.887102843988783,
+   "close_below": 21.366776853152682
+  },
+  {
+   "part": "location",
+   "auc": 0.8236459764604892,
+   "same_median": 0.2715372492563517,
+   "diff_median": 0.4797571721044199,
+   "matches_below": 0.2715372492563517,
+   "close_below": 0.379980051952311
+  },
+  {
+   "part": "movement",
+   "auc": 0.8624362808353377,
+   "same_median": 0.16962671241216584,
+   "diff_median": 0.3967320927172979,
+   "matches_below": 0.16962671241216584,
+   "close_below": 0.2777179459771076
+  },
+  {
+   "part": "palm",
+   "auc": 0.8025256339865273,
+   "same_median": 34.49039033449295,
+   "diff_median": 47.495856835064615,
+   "matches_below": 34.49039033449295,
+   "close_below": 45.572584990895194
+  }
+ ]
+}

@@ -1,0 +1,160 @@
+@import "tailwindcss";
+
+/*
+ * Khadi and indigo. Undyed cloth is the page, indigo ink is the text and the reference signer,
+ * haldi (turmeric) means "you, now". Feedback colours are dyes too: leaf = matches,
+ * haldi-ink = close, madder = try again. Haldi is a fill only (1.9:1 on khadi); text and bars on
+ * paper use haldi-ink. Every pair checked with contrast.py (table in DESIGN.md).
+ */
+@theme {
+  --color-khadi: #f5efe3;
+  --color-surface: #eee6d6;
+  --color-raised: #fbf8f1;
+  --color-line: #dcd1bc;
+  --color-edge: #8e8371;
+  --color-fg: #1b2148;
+  --color-muted: #474b66;
+  --color-faint: #5f6176;
+  --color-indigo: #26357a;
+  --color-haldi: #e3a21a;
+  --color-haldi-ink: #8a5a00;
+  --color-leaf: #2e6b3f;
+  --color-madder: #a63a2a;
+  --color-stage: #141a38; /* camera stage before the feed arrives */
+
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-atkinson-mono), ui-monospace, monospace;
+
+  --text-xs: 0.8rem;
+  --text-sm: 0.9rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.328rem;
+  --text-xl: 1.66rem;
+  --text-2xl: 2.075rem;
+  --text-3xl: 2.594rem;
+  --text-word: 4rem;
+
+  --radius-control: 10px;
+  --radius-panel: 18px;
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+html {
+  background: var(--color-khadi);
+  color: var(--color-fg);
+  color-scheme: light;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  background: var(--color-khadi);
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  line-height: 1.15;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-indigo);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-khadi);
+  }
+  ::selection {
+    background: var(--color-haldi);
+    color: var(--color-fg);
+  }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0 1.1rem;
+    border-radius: var(--radius-control);
+    font-weight: 600;
+    transition: background-color 160ms var(--ease-out), transform 120ms var(--ease-out);
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--color-indigo);
+    color: var(--color-khadi);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-fg);
+  }
+  .btn-you {
+    background: var(--color-haldi);
+    color: var(--color-fg);
+    border: 1px solid var(--color-haldi-ink);
+  }
+  .btn-you:hover:not(:disabled) {
+    background: #eeb43a;
+  }
+  .btn-quiet {
+    background: var(--color-raised);
+    color: var(--color-fg);
+    border: 1px solid var(--color-edge);
+  }
+  .btn-quiet:hover:not(:disabled) {
+    background: var(--color-surface);
+  }
+  .panel {
+    background: var(--color-raised);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-panel);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}
+
+@keyframes count-in {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.countdown {
+  animation: count-in 200ms var(--ease-out);
+}
+
+@keyframes meter-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+.meter-fill {
+  transform-origin: left;
+  animation: meter-in 400ms var(--ease-out) both;
+}

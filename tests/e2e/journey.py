@@ -1,0 +1,132 @@
+"""Browser journey through the production build, with a real signer fed in as the webcam.
+
+  cd web && npm run build && npx next start -p 3601 &
+  .venv/bin/python tests/e2e/journey.py --web http://localhost:3601 --camera data/e2e/thank-you.y4m --word "thank you"
+
+Chrome plays the --camera video (a held-out INCLUDE clip, converted to y4m) as a fake webcam, so the whole
+path runs: permission, MediaPipe in the page, sign capture, model, guesses, practice feedback.
+Fails on any console error, failed request or horizontal overflow.
+"""
+
+from __future__ import annotations
+
+import argparse
+import time
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+errors: list[str] = []
+
+
+def ok(name: str, t0: float) -> None:
+    print(f"  ok  {name} ({time.time() - t0:.1f}s)", flush=True)
+
+
+def no_overflow(page, width: int) -> None:
+    sw = page.evaluate("document.documentElement.scrollWidth")
+    assert sw <= width + 1, f"horizontal overflow at {width}px: scrollWidth {sw}"
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--web", default="http://localhost:3601")
+    ap.add_argument("--camera", required=True, help="y4m video used as the webcam")
+    ap.add_argument("--word", required=True, help="the word signed in that video")
+    a = ap.parse_args()
+    cam = str(Path(a.camera).resolve())
+    with sync_playwright() as p:
+        browser = p.chromium.launch(
+            headless=True,
+            channel="chrome",
+            args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", f"--use-file-for-fake-video-capture={cam}"],
+        )
+        ctx = browser.new_context(viewport={"width": 1440, "height": 900}, permissions=["camera"])
+        page = ctx.new_page()
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text[:200]))
+        page.on("pageerror", lambda e: errors.append(str(e)[:200]))
+        page.on("requestfailed", lambda r: r.failure != "net::ERR_ABORTED" and errors.append(f"request failed: {r.url} {r.failure}"))
+
+        t = time.time()
+        page.goto(a.web, wait_until="load")
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Sign it back")
+        expect(page.get_by_text("traced from a deaf signer")).to_be_visible(timeout=15_000)  # idle reference loop
+        expect(page.get_by_text("nothing is recorded or uploaded")).to_be_visible()
+        expect(page.get_by_text("not an interpreter")).to_be_visible()
+        no_overflow(page, 1440)
+        ok("look up: first view, privacy and limits stated", t)
+
+        t = time.time()
+        page.get_by_role("button", name="Start camera").click()
+        sign = page.get_by_role("button", name="Sign a word")
+        expect(sign).to_be_enabled(timeout=60_000)  # tracker loaded, camera live
+        page.wait_for_timeout(500)  # a person takes longer than one render to reach for Space
+        page.keyboard.press("Space")  # keyboard path
+        guesses = page.locator("#guesses-h + ol > li")
+        expect(guesses).to_have_count(5, timeout=40_000)
+        top = [guesses.nth(i).locator("span").first.inner_text().lower() for i in range(5)]
+        print(f"      camera sign '{a.word}': guesses {top}")
+        ok("look up: webcam sign -> five guesses", t)
+
+        t = time.time()
+        page.get_by_role("button", name=f"Show me {top[0]}").click()
+        expect(page.get_by_text("on your body")).to_be_visible(timeout=10_000)
+        ok("look up: show me plays the reference", t)
+
+        t = time.time()
+        page.goto(a.web, wait_until="load")
+        page.get_by_role("button", name="Watch a sample: Hello").click()  # the no-camera path
+        expect(guesses).to_have_count(5, timeout=40_000)
+        print(f"      sample 'hello': guesses {[guesses.nth(i).locator('span').first.inner_text().lower() for i in range(5)]}")
+        expect(page.get_by_text("frames a second")).not_to_contain_text("NaN")
+        ok("look up: recorded sample -> five guesses", t)
+
+        t = time.time()
+        page.goto(f"{a.web}/practise?word={a.word}", wait_until="load")
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Practise")
+        page.get_by_role("button", name="Start camera").click()
+        try_it = page.get_by_role("button", name="Try it")
+        expect(try_it).to_be_enabled(timeout=60_000)
+        try_it.click()
+        expect(page.get_by_role("heading", name="How your sign compares")).to_be_visible(timeout=40_000)
+        expect(page.get_by_role("meter")).to_have_count(4)
+        ratings = [m.get_attribute("aria-label") for m in page.get_by_role("meter").all()]
+        print(f"      practise '{a.word}': {ratings}")
+        no_overflow(page, 1440)
+        ok("practise: attempt -> four part ratings and a hint", t)
+
+        t = time.time()
+        page.get_by_label("Search").fill("tha")
+        expect(page.get_by_role("button", name="Thank you")).to_be_visible()
+        ok("practise: word search", t)
+
+        t = time.time()
+        page.goto(f"{a.web}/scorecard", wait_until="load")
+        expect(page.get_by_role("heading", name="How accurate it is")).to_be_visible()
+        expect(page.get_by_text("New signers").first).to_be_visible()
+        expect(page.get_by_text("Signs it mixes up")).to_be_visible()
+        assert "INTERIM" not in page.content(), "scorecard still has placeholder numbers"
+        ok("scorecard: real numbers, confusions, limits", t)
+
+        t = time.time()
+        page.set_viewport_size({"width": 375, "height": 812})
+        for path in ("/", "/practise?word=hello", "/scorecard"):
+            page.goto(a.web + path, wait_until="load")
+            page.wait_for_timeout(800)
+            no_overflow(page, 375)
+        ok("mobile 375px: no overflow on any page", t)
+
+        t = time.time()
+        page.emulate_media(reduced_motion="reduce")
+        page.goto(a.web, wait_until="load")
+        page.keyboard.press("Tab")
+        expect(page.get_by_role("link", name="Skip to content")).to_be_focused()
+        ok("keyboard: skip link first; reduced motion loads", t)
+
+        browser.close()
+    assert not errors, f"browser errors: {errors}"
+    print("journey passed")
+
+
+if __name__ == "__main__":
+    main()

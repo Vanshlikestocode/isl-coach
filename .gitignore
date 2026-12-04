@@ -1,0 +1,10 @@
+/data/
+.venv
+__pycache__/
+.env*
+!.env.example
+.vercel
+.DS_Store
+.pytest_cache/
+.ruff_cache/
+HANDOVER.md

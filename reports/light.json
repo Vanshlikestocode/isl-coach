@@ -1,0 +1,26 @@
+{
+ "conditions": [
+  {
+   "name": "Normal",
+   "clips": 190,
+   "top1": 0.7684210526315789,
+   "top5": 0.9631578947368421,
+   "tracked": 0.9592291307270847
+  },
+  {
+   "name": "Dim",
+   "clips": 190,
+   "top1": 0.6421052631578947,
+   "top5": 0.9105263157894737,
+   "tracked": 0.9218568852581913
+  },
+  {
+   "name": "Dark",
+   "clips": 190,
+   "top1": 0.1736842105263158,
+   "top5": 0.3631578947368421,
+   "tracked": 0.547174947990034
+  }
+ ],
+ "note": "190 real Greetings recordings, landmarks re-found with the same tracker the site runs, each judged by a model that never saw that person sign these words. Dim = 35% brightness, dark = 15%, with the grain a webcam adds when it raises gain. 'Hands found' is the share of frames where a hand was detected."
+}
