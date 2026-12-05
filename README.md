@@ -63,6 +63,8 @@ python3.14 -m venv .venv && .venv/bin/pip install numpy torch mediapipe opencv-p
 cd web && npm install && npm run dev
 ```
 
+Deploys: every push to `main` builds `web/` on Vercel (project root directory `web`).
+
 Checks: `pytest`, `ruff check engine tests`, `cd web && npm test && npx tsc --noEmit && npm run lint && npm run build`,
 and `tests/e2e/journey.py` against `next start -p 3601` with a held-out signer video as the fake webcam.
 
