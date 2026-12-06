@@ -8,9 +8,9 @@ const atkinson = Atkinson_Hyperlegible_Next({ variable: "--font-atkinson", subse
 const atkinsonMono = Atkinson_Hyperlegible_Mono({ variable: "--font-atkinson-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Sign it back: find an ISL sign by signing it",
+  title: "Sign it back: practise Indian Sign Language with part-by-part feedback",
   description:
-    "Sign a word you saw at your camera and find what it means, then practise it with feedback on handshape, location, movement and palm. Indian Sign Language, 263 words. Runs on your device.",
+    "Practise Indian Sign Language with feedback on handshape, location, movement and palm. Trainers can record their own workplace signs for a cohort. Runs on your device.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

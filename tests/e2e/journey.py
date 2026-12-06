@@ -42,18 +42,29 @@ def main() -> None:
             channel="chrome",
             args=["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", f"--use-file-for-fake-video-capture={cam}"],
         )
-        ctx = browser.new_context(viewport={"width": 1440, "height": 900}, permissions=["camera"])
-        page = ctx.new_page()
-        page.on("console", lambda m: m.type == "error" and errors.append(m.text[:200]))
-        page.on("pageerror", lambda e: errors.append(str(e)[:200]))
-        page.on("requestfailed", lambda r: r.failure != "net::ERR_ABORTED" and errors.append(f"request failed: {r.url} {r.failure}"))
+        def new_page():
+            ctx = browser.new_context(viewport={"width": 1440, "height": 900}, permissions=["camera"], accept_downloads=True)
+            pg = ctx.new_page()
+            pg.on("console", lambda m: m.type == "error" and errors.append(m.text[:200]))
+            pg.on("pageerror", lambda e: errors.append(str(e)[:200]))
+            pg.on("requestfailed", lambda r: r.failure != "net::ERR_ABORTED" and errors.append(f"request failed: {r.url} {r.failure}"))
+            return pg
 
+        page = new_page()
         t = time.time()
         page.goto(a.web, wait_until="load")
+        expect(page.get_by_role("heading", level=1)).to_contain_text("Practise Indian Sign Language")
+        expect(page.get_by_role("link", name="Try it now")).to_be_visible()
+        expect(page.get_by_role("link", name="Open trainer mode")).to_be_visible()
+        expect(page.get_by_text("not an interpreter")).to_be_visible()
+        no_overflow(page, 1440)
+        ok("home: leads with the coach, trainer mode and limits", t)
+
+        t = time.time()
+        page.goto(f"{a.web}/lookup", wait_until="load")
         expect(page.get_by_role("heading", level=1)).to_contain_text("Sign it back")
         expect(page.get_by_text("traced from a deaf signer")).to_be_visible(timeout=15_000)  # idle reference loop
         expect(page.get_by_text("nothing is recorded or uploaded")).to_be_visible()
-        expect(page.get_by_text("not an interpreter")).to_be_visible()
         no_overflow(page, 1440)
         ok("look up: first view, privacy and limits stated", t)
 
@@ -75,7 +86,7 @@ def main() -> None:
         ok("look up: show me plays the reference", t)
 
         t = time.time()
-        page.goto(a.web, wait_until="load")
+        page.goto(f"{a.web}/lookup", wait_until="load")
         page.get_by_role("button", name="Watch a sample: Hello").click()  # the no-camera path
         expect(guesses).to_have_count(5, timeout=90_000)
         print(f"      sample 'hello': guesses {[guesses.nth(i).locator('span').first.inner_text().lower() for i in range(5)]}")
@@ -101,6 +112,52 @@ def main() -> None:
         expect(page.get_by_role("button", name="Thank you")).to_be_visible()
         ok("practise: word search", t)
 
+        # Trainer records a cohort sign; a learner on another device practises it and sends progress back.
+        out = Path(__file__).resolve().parent / "out"
+        out.mkdir(exist_ok=True)
+        t = time.time()
+        page.goto(f"{a.web}/trainer", wait_until="load")
+        page.get_by_label("Cohort name").fill("E2E cohort")
+        page.get_by_label("Your name").fill("Trainer")
+        page.get_by_role("button", name="Create cohort").click()
+        page.get_by_label("Word or phrase to record").fill(a.word.capitalize())
+        page.get_by_role("button", name="Start camera").click()
+        rec = page.get_by_role("button", name="Record sign")
+        expect(rec).to_be_enabled(timeout=90_000)
+        rec.click()
+        page.get_by_role("button", name="Keep").click(timeout=90_000)
+        expect(page.get_by_role("list", name="Signs in this cohort")).to_contain_text(a.word.capitalize())
+        with page.expect_download() as dl:
+            page.get_by_role("button", name="Download cohort file for learners").click()
+        cohort_file = out / "cohort.json"
+        dl.value.save_as(cohort_file)
+        no_overflow(page, 1440)
+        ok("trainer: create cohort, record a sign as landmarks, download cohort file", t)
+
+        t = time.time()
+        learner = new_page()  # fresh browser storage: another person's device
+        learner.goto(f"{a.web}/practise", wait_until="load")
+        learner.get_by_label("Open a cohort file from your trainer").set_input_files(cohort_file)
+        learner.get_by_role("button", name=a.word, exact=True).click()
+        learner.get_by_role("button", name="Start camera").click()
+        try_it = learner.get_by_role("button", name="Try it")
+        expect(try_it).to_be_enabled(timeout=90_000)
+        try_it.click()
+        expect(learner.get_by_role("heading", name="How your sign compares")).to_be_visible(timeout=90_000)
+        print(f"      cohort sign '{a.word}': {[m.get_attribute('aria-label') for m in learner.get_by_role('meter').all()]}")
+        learner.get_by_label("Your name").fill("Learner One")
+        with learner.expect_download() as dl:
+            learner.get_by_role("button", name="Download progress file").click()
+        progress_file = out / "progress.json"
+        dl.value.save_as(progress_file)
+        learner.context.close()
+        ok("learner: open cohort file, practise its sign, download progress", t)
+
+        t = time.time()
+        page.get_by_label("Open progress files").set_input_files(progress_file)
+        expect(page.get_by_role("table")).to_contain_text("Learner One")
+        ok("trainer: misses by part from the learner's progress file", t)
+
         t = time.time()
         page.goto(f"{a.web}/scorecard", wait_until="load")
         expect(page.get_by_role("heading", name="How accurate it is")).to_be_visible()
@@ -111,7 +168,7 @@ def main() -> None:
 
         t = time.time()
         page.set_viewport_size({"width": 375, "height": 812})
-        for path in ("/", "/practise?word=hello", "/scorecard"):
+        for path in ("/", "/lookup", "/practise?word=hello", "/trainer", "/scorecard"):
             page.goto(a.web + path, wait_until="load")
             page.wait_for_timeout(800)
             no_overflow(page, 375)

@@ -1,15 +1,27 @@
 # Sign it back
 
-**Saw an Indian Sign Language sign you don't know? Sign it at your camera and find the word. Then practise it and
-see which part to change: handshape, location, movement or palm.**
+**Practise Indian Sign Language one part at a time. Copy a deaf signer's version drawn on your own body and see which
+part to change: handshape, location, movement or palm.**
 
-ISL dictionaries go one way, from word to sign. Hearing parents of deaf children, teachers and learners who see an
-unfamiliar sign have no way to look it up. Sign it back is a reverse dictionary over 262 ISL words plus a practice coach
-that draws a deaf signer's version on your own body and says what to fix. It runs entirely in the browser: the camera
-feed never leaves the device. It is a practice aid, not an interpreter or a teacher.
+Workplace ISL workshops are short, and learners forget signs between sessions with no one to check them. Sign it back
+is a practice coach for that gap. It covers 262 INCLUDE words, and a **trainer mode** lets a deaf trainer record the
+cohort's own workplace signs as references, share them, and see which part each learner misses. A reverse dictionary
+(sign at the camera, get the closest words) is still there at `/lookup`. Everything runs in the browser: the camera feed
+never leaves the device. It is a practice aid, not an interpreter or a teacher.
 
 Live: https://isl-coach.vercel.app (no sign-up; watch a recorded sample if you have no camera). Accuracy:
 https://isl-coach.vercel.app/scorecard.
+
+## Trainer mode (`/trainer`)
+
+- The trainer names a cohort (it gets a 6-character code) and records each sign at the camera. Only landmarks are kept:
+  32 frames of 75 points, about 19 KB per sign. No video is stored or sent.
+- **v1 has no server.** A cohort code cannot be looked up online yet. The trainer downloads a cohort file and sends it to
+  learners. Learners open it on `/practise`, practise its signs, and download a progress file (per-part ratings only) to
+  send back. The trainer opens the progress files on `/trainer` and gets a table of "Try again" counts by learner, sign
+  and part. Cohorts and attempts live in the browser's localStorage. Files are validated on open (`web/src/lib/cohort.ts`).
+- Learners are scored against the trainer's single recording, using the same Matches and Close limits as the INCLUDE
+  words. Those limits were measured on INCLUDE signers, not on trainer recordings.
 
 ## How accurate it is
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useReducedMotion } from "motion/react";
 import { CameraStage, type FrameInfo, type OverlayArgs, type Source, type StageStatus } from "./CameraStage";
 import { Countdown } from "./Countdown";
@@ -14,6 +14,7 @@ import { drawGhost, drawThreads, drawYou, projector } from "@/lib/draw";
 import { mirror, trimResample, type Raw } from "@/lib/features";
 import { Recorder } from "@/lib/recorder";
 import type { Part } from "@/lib/compare";
+import { cohortsStore, decodeSign, download, parseCohort, slug, store } from "@/lib/cohort";
 
 type Phase = "watch" | "countdown" | "recording" | "feedback";
 type Attempt = { result: Result; ratings: Record<Part, Rating>; frames: Raw[]; aspect: number };
@@ -28,9 +29,20 @@ export function Practise() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
   const word = params.get("word")?.toLowerCase() ?? null;
-  const wordIdx = index && word ? index.words.indexOf(word) : -1;
-  const [loaded, setLoaded] = useState<{ i: number; ref: Reference } | null>(null);
-  const ref = loaded && loaded.i === wordIdx ? loaded.ref : null;
+  // A trainer's cohort replaces the INCLUDE word list with the cohort's own signs (?cohort=CODE).
+  const code = params.get("cohort");
+  const cohorts = useSyncExternalStore(cohortsStore.subscribe, cohortsStore.get, cohortsStore.server);
+  const cohort = code ? cohorts.find((c) => c.code === code) ?? null : null;
+  const pool = useMemo(
+    () => (cohort ? { words: cohort.signs.map((s) => s.word.toLowerCase()), categories: cohort.signs.map(() => "All") } : index),
+    [cohort, index],
+  );
+  const wordIdx = pool && word ? pool.words.indexOf(word) : -1;
+  const key = `${cohort?.code ?? ""}:${wordIdx}`;
+  const [loaded, setLoaded] = useState<{ key: string; ref: Reference } | null>(null);
+  const ref = loaded && loaded.key === key ? loaded.ref : null;
+  const [learner, setLearner] = useState("");
+  const [saved, setSaved] = useState(0);
   const [source, setSource] = useState<Source | null>(null);
   const [status, setStatus] = useState<StageStatus>("off");
   const [phase, setPhase] = useState<Phase>("watch");
@@ -49,10 +61,10 @@ export function Practise() {
   useEffect(() => {
     if (wordIdx < 0) return;
     let off = false;
-    loadReference(wordIdx)
+    (cohort ? Promise.resolve().then(() => decodeSign(cohort.signs[wordIdx])) : loadReference(wordIdx))
       .then((r) => {
         if (off) return;
-        setLoaded({ i: wordIdx, ref: r });
+        setLoaded({ key, ref: r });
         watchStart.current = performance.now();
         setCaption(`Watch the indigo outline sign "${word}". When you're ready, press Try it.`);
       })
@@ -60,22 +72,46 @@ export function Practise() {
     return () => {
       off = true;
     };
-  }, [wordIdx, word]);
+  }, [wordIdx, word, cohort, key]);
 
-  const categories = useMemo(() => (index ? ["All", ...Array.from(new Set(index.categories))] : ["All"]), [index]);
+  const categories = useMemo(() => [...new Set(["All", ...(pool?.categories ?? [])])], [pool]);
   const list = useMemo(() => {
-    if (!index) return [];
+    if (!pool) return [];
     const q = query.trim().toLowerCase();
-    return index.words
-      .map((w, i) => ({ w, i, c: index.categories[i] }))
+    return pool.words
+      .map((w, i) => ({ w, i, c: pool.categories[i] }))
       .filter((x) => (category === "All" || x.c === category) && (!q || x.w.includes(q)));
-  }, [index, query, category]);
+  }, [pool, query, category]);
 
-  const choose = (w: string) => {
+  const go = (w: string | null, c: string | null) => {
     rec.current = null;
     setAttempt(null);
     setPhase("watch");
-    router.push(`/practise?word=${encodeURIComponent(w)}`, { scroll: false });
+    const q = new URLSearchParams();
+    if (c) q.set("cohort", c);
+    if (w) q.set("word", w);
+    router.push(`/practise${q.size ? `?${q}` : ""}`, { scroll: false });
+  };
+  const choose = (w: string) => go(w, cohort?.code ?? null);
+
+  const openCohort = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const c = parseCohort(JSON.parse(await file.text()));
+      if (!store.saveCohort(c)) throw new Error("This browser would not save it (private mode or storage full).");
+      setCategory("All");
+      go(null, c.code);
+      setCaption(`Opened "${c.name}" from ${c.trainer}: ${c.signs.length} signs. Choose one to practise.`);
+    } catch (e) {
+      setCaption(e instanceof SyntaxError ? "That file is not a cohort file." : (e as Error).message);
+    }
+  };
+
+  const exportProgress = () => {
+    if (!cohort) return;
+    const name = learner.trim();
+    if (!name) return setCaption("Type your name first, so your trainer knows whose progress this is.");
+    download(`${slug(cohort.name)}-${slug(name)}-progress.json`, { kind: "isl-coach-progress", v: 1, code: cohort.code, learner: name.slice(0, 80), attempts: store.attempts(cohort.code) });
   };
 
   const finish = useCallback(
@@ -85,10 +121,13 @@ export function Practise() {
       const ratings = rate(result, index.thresholds);
       setAttempt({ result, ratings, frames: result.mirrored ? frames.map(mirror) : frames, aspect });
       setAttempts((n) => n + 1);
+      if (cohort && word && !result.missing) {
+        if (store.addAttempt(cohort.code, { word, at: new Date().toISOString(), ratings })) setSaved((n) => n + 1);
+      }
       setPhase("feedback");
       setCaption(`${summary(ratings)} ${hint(result, ratings)}`);
     },
-    [ref, index],
+    [ref, index, cohort, word],
   );
 
   const onFrame = useCallback(
@@ -169,6 +208,23 @@ export function Practise() {
       <div className="mt-6 grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
         <section aria-labelledby="pick-h" className="panel order-2 p-4 lg:order-1">
           <h2 id="pick-h" className="text-lg font-bold">Choose a word</h2>
+          <label className="mt-3 block text-sm font-semibold text-muted" htmlFor="word-from">Words from</label>
+          <select
+            id="word-from"
+            value={cohort?.code ?? ""}
+            onChange={(e) => { setCategory("All"); go(null, e.target.value || null); }}
+            className="mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-edge bg-khadi px-3"
+          >
+            <option value="">All 262 ISL words</option>
+            {cohorts.map((c) => (
+              <option key={c.code} value={c.code}>{c.name} (cohort {c.code})</option>
+            ))}
+          </select>
+          <label className="btn btn-quiet mt-2 w-full cursor-pointer text-sm">
+            Open a cohort file from your trainer
+            <input type="file" accept=".json,application/json" className="sr-only" onChange={(e) => { void openCohort(e.target.files?.[0]); e.target.value = ""; }} />
+          </label>
+          {code && !cohort && <p className="mt-2 text-sm text-madder">Cohort {code} is not on this device. Open the file your trainer sent.</p>}
           <label className="mt-3 block text-sm font-semibold text-muted" htmlFor="word-search">Search</label>
           <input
             id="word-search"
@@ -178,6 +234,7 @@ export function Practise() {
             placeholder="e.g. thank you"
             className="mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-edge bg-khadi px-3"
           />
+          {!cohort && <>
           <label className="mt-3 block text-sm font-semibold text-muted" htmlFor="word-cat">Topic</label>
           <select
             id="word-cat"
@@ -189,6 +246,7 @@ export function Practise() {
               <option key={c} value={c}>{c.replaceAll("_", " ")}</option>
             ))}
           </select>
+          </>}
           <ul className="mt-3 max-h-80 overflow-y-auto pr-1 lg:max-h-[28rem]" aria-label={`${list.length} words`}>
             {list.map((x) => (
               <li key={x.w}>
@@ -201,8 +259,22 @@ export function Practise() {
                 </button>
               </li>
             ))}
-            {index && !list.length && <li className="p-2 text-muted">No word matches. Try another spelling.</li>}
+            {pool && !list.length && <li className="p-2 text-muted">No word matches. Try another spelling.</li>}
           </ul>
+          {cohort && (
+            <div className="mt-4 border-t border-line pt-4">
+              <h3 className="font-bold">Send your progress</h3>
+              <p className="mt-1 text-sm text-muted">
+                {/* reads `saved` so the count re-renders after each try */}
+                <span className="num">{saved >= 0 && store.attempts(cohort.code).length}</span> tries saved on this device (ratings only, no video).
+                Download the file and send it to {cohort.trainer}.
+              </p>
+              <label className="mt-2 block text-sm font-semibold text-muted" htmlFor="learner-name">Your name</label>
+              <input id="learner-name" value={learner} onChange={(e) => setLearner(e.target.value)} maxLength={80} autoComplete="name"
+                className="mt-1 min-h-11 w-full rounded-[var(--radius-control)] border border-edge bg-khadi px-3" />
+              <button className="btn btn-quiet mt-2 w-full" onClick={exportProgress}>Download progress file</button>
+            </div>
+          )}
         </section>
 
         <div className="order-1 lg:order-2">
